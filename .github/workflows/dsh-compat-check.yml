@@ -1,0 +1,32 @@
+name: DSH compatibility check
+
+on:
+  schedule:
+    - cron: '15 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: compat
+        run: node .github/scripts/check-dsh-compat.mjs
+      - if: steps.compat.outputs.needs_check == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="DSH compatibility check: ${{ steps.compat.outputs.latest }}"
+          EXISTING="$(gh issue list --state open --limit 100 --json title --jq '.[].title')"
+          if printf '%s\n' "$EXISTING" | grep -Fxq "$TITLE"; then
+            echo "An open issue already tracks $TITLE"
+          else
+            gh issue create --title "$TITLE" --body "A newer @deepseek-ai/dsh release is published: ${{ steps.compat.outputs.latest }}. Follow docs/COMPATIBILITY.md and AGENTS.md to verify compat, update the declared compatible version (or fix the plugin), push, and close this issue."
+          fi

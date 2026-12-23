@@ -1,0 +1,69 @@
+{
+  "name": "dsh-session-claude-code-style",
+  "version": "0.2.1",
+  "private": true,
+  "description": "Claude Code-style session orchestration for DeepSeek Harness: agent-created, sidebar-visible sessions, a nested sidebar tree and clickable child-session cards.",
+  "license": "MIT",
+  "author": "Mauricio Cordeiro (titusfx)",
+  "homepage": "https://github.com/titusfx/dsh-session-claude-code-style#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/titusfx/dsh-session-claude-code-style.git"
+  },
+  "bugs": {
+    "url": "https://github.com/titusfx/dsh-session-claude-code-style/issues"
+  },
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.19",
+    "dsh": "^0.3.0-rc.4"
+  },
+  "compatibility": {
+    "dshReleases": {
+      "0.3.0-rc.4": "compatible"
+    }
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-tool",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "session",
+    "session-orchestration",
+    "cross-session"
+  ]
+}

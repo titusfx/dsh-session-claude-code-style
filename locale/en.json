@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Agent sessions",
+    "description": "Lets an agent create and coordinate real top-level sessions in the same or another workspace. Each session has its own context and sidebar entry, and agents can send messages, read recent text, and perform bounded waits without turning the work into a subagent context."
+  }
+}
