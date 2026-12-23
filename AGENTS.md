@@ -66,6 +66,13 @@ changed.
 9. **No destructive cleanup inside automation.** Never archive, delete, or
    stop unrelated user sessions. If a compatibility test needs a Session,
    give it an obvious title and archive only that Session when done.
+10. **`latest` is not always what the Desktop is running.** rc.5 shipped on
+    `next` while `latest` remained rc.4. Check both dist-tags and the running
+    `cordis_inspect` Runtime version before saying there is no DSH update.
+11. **A hidden Desktop window pauses sidebar polling.** After an app restart
+    the client report can show `visibility: "hidden"` and old parent marks
+    until the window is visible or the plugin row is reloaded. The report's
+    `treeFetch` status distinguishes that from a real route failure.
 
 ## Publishing a change
 

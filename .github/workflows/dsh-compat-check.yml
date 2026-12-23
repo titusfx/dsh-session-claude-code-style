@@ -22,11 +22,14 @@ jobs:
       - if: steps.compat.outputs.needs_check == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          UNTESTED: ${{ steps.compat.outputs.untested }}
         run: |
-          TITLE="DSH compatibility check: ${{ steps.compat.outputs.latest }}"
-          EXISTING="$(gh issue list --state open --limit 100 --json title --jq '.[].title')"
-          if printf '%s\n' "$EXISTING" | grep -Fxq "$TITLE"; then
-            echo "An open issue already tracks $TITLE"
-          else
-            gh issue create --title "$TITLE" --body "A newer @deepseek-ai/dsh release is published: ${{ steps.compat.outputs.latest }}. Follow docs/COMPATIBILITY.md and AGENTS.md to verify compat, update the declared compatible version (or fix the plugin), push, and close this issue."
-          fi
+          for VERSION in $UNTESTED; do
+            TITLE="DSH compatibility check: ${VERSION}"
+            EXISTING="$(gh issue list --state open --limit 100 --json title --jq '.[].title')"
+            if printf '%s\n' "$EXISTING" | grep -Fxq "$TITLE"; then
+              echo "An open issue already tracks $TITLE"
+            else
+              gh issue create --title "$TITLE" --body "A newer @deepseek-ai/dsh release is published on a watched channel: ${VERSION}. Follow docs/COMPATIBILITY.md and AGENTS.md to verify compat, update the declared compatible version (or fix the plugin), push, and close this issue."
+            fi
+          done

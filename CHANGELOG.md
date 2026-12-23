@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.2 — 2026-12-23
+
+- Verified against DSH `0.3.0-rc.5`; requested compatibility record now lists
+  both `0.3.0-rc.4` and `0.3.0-rc.5`. The existing `engines.dsh` range already
+  accepts rc.5, and the plugin loaded after the app update without a fix.
+- Live rc.5 check exercised create, send, wait, read, list, archive, the nested
+  sidebar row, and mounted child-session cards (23 offline tests also pass).
+- Client diagnostic now records visibility/focus, origin, and tree-fetch status
+  so a hidden-window refresh path is visible.
+- Compatibility automation watches both `latest` and `next` npm dist-tags and
+  runs its npm lookup on Windows as well as GitHub's Linux runners.
+
 ## 0.2.1 — 2026-12-23
 
 - Sidebar hierarchy: sessions created by `session_create` are nested under their

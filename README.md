@@ -201,7 +201,8 @@ Session transcripts and messages remain on disk.
 
 ## Compatibility and verification
 
-- Built for DSH `0.3.0-rc.4` (declared in `engines.dsh` as `^0.3.0-rc.4`).
+- Built for DSH `0.3.0-rc.4` and `0.3.0-rc.5` (declared in `engines.dsh` as
+  `^0.3.0-rc.4`, which accepts both tested prereleases).
 - Node.js `>=22.19`; no runtime package dependencies; package is ESM with a
   Host entry point and a small Web client bundle.
 - `npm test` runs the offline behavior tests with a fake Host context
@@ -244,6 +245,21 @@ Session transcripts and messages remain on disk.
   answered `TREE_UI_OK`; it was then archived, which removed its sidebar row.
   After that cleanup the diagnostic naturally reads `nested: 0` again because
   the test child row is no longer visible.
+- **DSH 0.3.0-rc.5 compatibility pass (2026-12-23).** After the app update,
+  `cordis_inspect` `Runtime.getVersion` returned `0.3.0-rc.5`; the plugin was
+  still loaded from the existing profile without a version exemption. The
+  upstream rc.5 notes mention only pwsh `description` compatibility and shell
+  timeout-status display; the source diff for this plugin's relevant packages
+  showed no Host API break (the toolview change was confined to the stock bash
+  terminal card). All 23 tests passed. A live Session
+  `session-3449199c-f77b-4968-aadc-5bb20742a768` answered `RC5_OK`; a
+  `session_send` follow-up produced `RC5_SEND_OK`; `session_read` and
+  `session_wait` returned both texts. A second Session
+  `session-1a2233db-9bb3-45f4-bd45-ee08ca54ec15` answered `RC5_CARD_OK`; the
+  page's `ui-report.json` reported `nested: 2`, `cards: 7`, `cardButtons: 6`,
+  with both test children immediately after the parent at `indent: 18px`.
+  Both test Sessions were then archived. No plugin code fix was required for
+  rc.5; the compatibility record and client diagnostics were updated.
 - `npm test` covers the sidebar DOM ordering/indentation logic with a fake DOM
   and the Host hierarchy route with a fake web-server registration
   (**23 tests passing**).
@@ -257,17 +273,20 @@ and the SVG were inspected locally.
 
 The Web client writes its latest sidebar/card observation to
 `<DSH_HOME>/session-orchestrator/ui-report.json` through the authenticated
-`/api/session-orchestrator/ui-report` route. It contains only row ids, order,
-depth and card counts; it is useful for re-checking this DOM integration after
+`/api/session-orchestrator/ui-report` route. It contains row ids, order, depth
+and card counts, plus visibility/focus and tree-fetch for diagnosing a hidden
+or background window. It is useful for re-checking this DOM integration after
 a future DSH sidebar change.
 
 ## Compatibility automation
 
 The public repository includes `.github/workflows/ci.yml` (Node 22/24 tests on
 every push) and `.github/workflows/dsh-compat-check.yml` (daily 08:15 UTC). The
-latter checks npm's latest `@deepseek-ai/dsh` against
-`compatibility.dshReleases` and opens one GitHub issue titled
-`DSH compatibility check: <version>` when a new DSH release appears.
+latter checks both the `latest` and `next` npm dist-tags of `@deepseek-ai/dsh`
+against `compatibility.dshReleases` and opens one GitHub issue titled
+`DSH compatibility check: <version>` for each untested version. Watching
+`next` matters: the Desktop installed rc.5 from that channel while `latest`
+still pointed at rc.4.
 
 A scheduled DSH session (`new_once`, daily 09:00 Europe/Madrid) reads
 [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) and [`AGENTS.md`](AGENTS.md),
