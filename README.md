@@ -29,6 +29,18 @@ deliberately call `session_read`.
 | `session_wait` | Wait up to 5 minutes for a Session to become idle, request user input, or time out. Returns its newest assistant text and state. It never cancels the target. |
 | `session_archive` | Clean up a finished Session: hide it from sidebar groupings while keeping its transcript restorable. Active Sessions are refused unless `stop: true`, which archives first and then requests a stop. |
 
+### Parallel subsessions
+
+The shared tool guidance tells the model: when the user asks to parallelize
+independent work across Sessions, or wants to see and interact with each item's
+own Session, call `session_create` once per item in the same turn and do not
+use subagents for that request. No extra tagging step is needed: the Host
+records each creator link and the Web client automatically renders the nested
+sidebar row and clickable **Child session** card. Example:
+
+> Use `session_create` for each video in parallel, so I can see and interact
+> with its own video Session if I need a tweak.
+
 ## Sidebar tree and child-session cards
 
 After a successful `session_create`, the Host writes a persistent creator link

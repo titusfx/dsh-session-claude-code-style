@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.3 — 2026-12-23
+
+- Tightened the shared tool guidance and `session_create` description: when the
+  user asks for parallel work across Sessions or to see and interact with each
+  item's own Session, call `session_create` once per item in the same turn and
+  do not use subagents. The text now states that successful calls automatically
+  create the sidebar nesting and the clickable Child session card.
+
 ## 0.2.2 — 2026-12-23
 
 - Verified against DSH `0.3.0-rc.5`; requested compatibility record now lists

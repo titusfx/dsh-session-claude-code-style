@@ -302,6 +302,8 @@ test('registers exactly the six orchestration tools and one shared guidance bloc
   assert.match(guidance[0].text, /real top-level DSH session/)
   assert.match(guidance[0].text, /attributed to that session/i)
   assert.match(guidance[0].text, /session_archive/)
+  assert.match(guidance[0].text, /call session_create once per item in the same turn/)
+  assert.match(guidance[0].text, /Do not use subagents for that request/)
 })
 
 test('session_create uses the other workspace, sets title, and sends an attributed reply-requested prompt', async () => {
