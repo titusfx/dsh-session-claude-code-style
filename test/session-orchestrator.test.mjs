@@ -45,6 +45,8 @@ function makeHarness() {
     archiveError: undefined,
     createCount: 0,
     wsCount: 0,
+    environments: new Map(),
+    useEnvironments: false,
   }
 
   const makeAgent = (id, options = {}) => {
@@ -69,6 +71,14 @@ function makeHarness() {
       calls.steers.push({ id, message })
     }
     return agent
+  }
+
+  const workspaceDirectory = (workspace) => {
+    if (workspace === undefined) return undefined
+    if (state.useEnvironments && workspace.defaultEnvironmentId !== undefined) {
+      return state.environments.get(workspace.defaultEnvironmentId)?.resources?.[0]?.path
+    }
+    return workspace.path
   }
 
   const extra = {
@@ -137,15 +147,43 @@ function makeHarness() {
     workspaceRegistry: {
       list: () => state.workspaces,
       get: id => state.workspaces.find(workspace => workspace.id === id),
+      environments: {
+        get: id => state.environments.get(id),
+        require(id) {
+          const environment = state.environments.get(id)
+          if (environment === undefined) throw new Error('unknown environment ' + id)
+          return environment
+        },
+        mainDirectory(id) {
+          const environment = state.environments.get(id)
+          if (environment === undefined) throw new Error('unknown environment ' + id)
+          return environment.resources[0].path
+        },
+      },
       async create(path) {
         calls.workspaceCreates.push(path)
-        const existing = state.workspaces.find(workspace => workspace.path.toLowerCase() === String(path).toLowerCase())
+        const existing = state.workspaces.find(workspace =>
+          String(workspaceDirectory(workspace) ?? '').toLowerCase() === String(path).toLowerCase())
         if (existing !== undefined) return existing
-        const workspace = {
-          id: 'ws-auto-' + (++state.wsCount),
-          title: basename(String(path)),
-          path: String(path),
-          sessionIds: [],
+        const count = ++state.wsCount
+        const workspace = state.useEnvironments
+          ? {
+              id: 'ws-auto-' + count,
+              title: basename(String(path)),
+              defaultEnvironmentId: 'env-auto-' + count,
+              sessionIds: [],
+            }
+          : {
+              id: 'ws-auto-' + count,
+              title: basename(String(path)),
+              path: String(path),
+              sessionIds: [],
+            }
+        if (state.useEnvironments) {
+          state.environments.set(workspace.defaultEnvironmentId, {
+            id: workspace.defaultEnvironmentId,
+            resources: [{ kind: 'dir', path: String(path) }],
+          })
         }
         state.workspaces.push(workspace)
         return workspace
@@ -163,7 +201,7 @@ function makeHarness() {
         calls.create.push(request)
         const id = 's-new-' + (++state.createCount)
         const workspace = state.workspaces.find(item => item.id === request.workspaceId)
-        const agent = makeAgent(id, { cwd: workspace?.path ?? CWD, createdAt: 1000 + state.createCount })
+        const agent = makeAgent(id, { cwd: workspaceDirectory(workspace) ?? CWD, createdAt: 1000 + state.createCount })
         state.liveAgents.set(id, agent)
         state.liveSessions.set(id, agent.session)
         state.records.unshift({ header: agent.session.header, live: true, persisted: true })
@@ -273,6 +311,22 @@ function seedWorld(harness) {
   ])
   harness.caller = caller
   return { caller, idle, running, cold, subagent, side, archived }
+}
+
+/** Convert the seeded workspaces to DSH 0.4's environment-backed shape. */
+function seedEnvironmentWorld(harness) {
+  const world = seedWorld(harness)
+  harness.state.useEnvironments = true
+  harness.state.workspaces = harness.state.workspaces.map(workspace => {
+    const { path, ...rest } = workspace
+    const environmentId = 'env-' + workspace.id.slice(3)
+    harness.state.environments.set(environmentId, {
+      id: environmentId,
+      resources: [{ kind: 'dir', path }],
+    })
+    return { ...rest, defaultEnvironmentId: environmentId }
+  })
+  return world
 }
 
 function execFor(harness, agent = harness.caller) {
@@ -387,6 +441,69 @@ test('session_create can register an existing directory path and never creates a
     /Unknown workspace/,
   )
   assert.equal(harness.calls.create.length, before)
+})
+
+test('DSH 0.4 workspaces resolve paths through their default environment and keep legacy path support', async () => {
+  const harness = makeHarness()
+  seedEnvironmentWorld(harness)
+  assert.ok(harness.state.workspaces.every(workspace => workspace.path === undefined))
+  harness.state.workspaces[1].title = 'Alpha Project'
+  const create = harness.tools.get('session_create')
+
+  const byTitle = await create.execute({
+    workspace: 'Alpha Project',
+    prompt: 'Use the environment-backed workspace.',
+  }, execFor(harness))
+  assert.equal(byTitle.workspaceId, 'ws-alpha')
+  assert.equal(byTitle.workspacePath, ALPHA)
+  assert.equal(byTitle.workspaceTitle, 'Alpha Project')
+  assert.deepEqual(harness.calls.create.at(-1), { workspaceId: 'ws-alpha' })
+
+  const byBasename = await create.execute({
+    workspace: 'alpha',
+    prompt: 'Match the workspace basename.',
+  }, execFor(harness))
+  assert.equal(byBasename.workspaceId, 'ws-alpha')
+  assert.equal(byBasename.workspacePath, ALPHA)
+
+  const byMembership = await create.execute({
+    prompt: 'Use the caller workspace.',
+  }, execFor(harness))
+  assert.equal(byMembership.workspaceId, 'ws-current')
+  assert.equal(byMembership.workspacePath, CWD)
+
+  await assert.rejects(
+    create.execute({ workspace: 'no-such-workspace', prompt: 'Do not create one.' }, execFor(harness)),
+    error => error.message.includes('Known workspaces:') && error.message.includes(ALPHA),
+  )
+})
+
+test('DSH 0.4 workspace creation and path lookup read the environment main directory', async () => {
+  const harness = makeHarness()
+  seedEnvironmentWorld(harness)
+  const create = harness.tools.get('session_create')
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-session-orchestrator-v4-'))
+  try {
+    const result = await create.execute({
+      workspace: dir,
+      prompt: 'Register this directory as an environment-backed workspace.',
+    }, execFor(harness))
+    assert.equal(harness.calls.workspaceCreates.at(-1), dir)
+    assert.equal(result.workspaceId, 'ws-auto-1')
+    assert.equal(result.workspaceTitle, basename(dir))
+    assert.equal(result.workspacePath, dir)
+    assert.equal(harness.state.workspaces.at(-1).path, undefined)
+    assert.equal(harness.state.workspaces.at(-1).defaultEnvironmentId, 'env-auto-1')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+
+  const before = harness.state.workspaces.length
+  await assert.rejects(
+    create.execute({ workspace: join(tmpdir(), 'definitely-missing-v4-' + Date.now()), prompt: 'Do not create.' }, execFor(harness)),
+    /Unknown workspace/,
+  )
+  assert.equal(harness.state.workspaces.length, before)
 })
 
 test('session_create rejects empty prompts, subagent callers, and preserves the created id on followup failure', async () => {

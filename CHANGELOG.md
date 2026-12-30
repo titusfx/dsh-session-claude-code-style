@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.4 — 2026-12-30
+
+- Added DSH `0.4.0-rc.1` and `0.4.0-rc.2` compatibility. DSH 0.4 removed
+  `Workspace.path`; workspace lookup, basename matching, error details, and
+  `session_create`'s returned `workspacePath` now read the main directory from
+  `workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)`,
+  while keeping the old `workspace.path` fallback for DSH 0.3.
+- Widened `engines.dsh` to `^0.3.0-rc.4 || ^0.4.0-rc.1` and recorded both 0.4
+  release candidates as compatible.
+- Added environment-backed workspace fakes to the Host tests; all 25 offline
+  tests pass, and the package still has zero runtime dependencies.
+- Verified on isolated DSH 0.4.0-rc.2 with a fresh `DSH_HOME` and a scripted
+  local mock model: all six tools ran through the real Web UI and Host for a
+  temporary child Session, which replied, accepted a follow-up, was read and
+  waited on, and was archived. The client diagnostic confirmed the nested
+  row/indent and the mounted child-session card before cleanup, then reported
+  `nested: 0` after the isolated test Sessions were archived. DSH 0.4.0-rc.1
+  was also boot-checked with the plugin and Web client loaded.
+
 ## 0.2.3 — 2026-12-23
 
 - Tightened the shared tool guidance and `session_create` description: when the

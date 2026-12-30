@@ -1,6 +1,7 @@
 # DSH compatibility automation
 
-The plugin is verified against DeepSeek Harness `0.3.0-rc.4` and `0.3.0-rc.5`.
+The plugin is verified against DeepSeek Harness `0.3.0-rc.4`, `0.3.0-rc.5`,
+`0.4.0-rc.1`, and `0.4.0-rc.2`.
 Two independent checks watch for new upstream versions:
 
 1. **GitHub Actions → `.github/workflows/dsh-compat-check.yml`** runs daily
@@ -24,9 +25,12 @@ Two independent checks watch for new upstream versions:
 2. **Read the changes.** Check the official DSH release notes and inspect the
    changed published package sources/types. At minimum verify the APIs this
    plugin uses:
-   - Host: `sessionController.create`, `resolveAgent`, `wait`, `archive`;
+   - Host: `sessionController.create`, `resolveAgent`, `wait`;
      `sessionQuery.listSessions`, `readSurface`; `sessionTitle.rename`;
-     `workspaceRegistry.list`, `get`, `create`, `archivedSessionIds`;
+     `workspaceRegistry.list`, `get`, `create`, `archiveSession`,
+     `archivedSessionIds`; the workspace main directory (`Workspace.path` on
+     DSH 0.3, `workspaceRegistry.environments.mainDirectory(
+     workspace.defaultEnvironmentId)` on DSH 0.4);
      `sessionProjections.getProjections[FromCache]`; `ctx.webServer.register`;
      optional `workingDirectory.get`.
    - Client: `tool.call.toolview` keyed slot; occupancy/injection shape;
@@ -52,6 +56,29 @@ Two independent checks watch for new upstream versions:
 6. Commit to `main`, push, tag/release the version (`gh release create`), and
    close the matching issue `DSH compatibility check: <version>` with the
    commit/release link.
+
+## DSH 0.4 migration notes
+
+- DSH 0.4 workspaces own environments instead of a `path`, and several
+  workspaces may share a directory. `workspaceRegistry.create(path)` matches a
+  workspace whose **main** directory is `path`. Read the directory through
+  `workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)`;
+  keep the `workspace.path` fallback while DSH 0.3 is supported.
+- `sessionController.create({ workspaceId })` still creates a workspace-bound
+  Session; the controller resolves its working directory from the workspace's
+  default environment. The session-controller create/resolve/wait signatures,
+  `sessionQuery`, `sessionTitle`, `sessionProjections`, `webServer.register`,
+  tool registration, the toolview slot, `uiWorkspace.openSession`, locale,
+  `__ModuleLoader__.load`, and the sidebar-row/chat-text DOM contracts checked
+  in rc.1 remain compatible through rc.2.
+- DSH 0.4.0-rc.2's official notes list only a new-file permission correction
+  and a fork-button visibility fix. Comparing the unpacked rc.1 and rc.2
+  packages used here showed changed sources only in chat fork controls,
+  Windows sidebar/frame CSS, and the client module commit hash—none of these
+  plugin APIs changed.
+- DSH 0.4's `rewind` Session origin is documented as an ordinary, listed
+  Session; the plugin's subagent/side filters intentionally continue to accept
+  it as a target.
 
 ## Rules
 

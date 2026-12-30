@@ -382,10 +382,33 @@ function currentCwdOf(ctx, agent) {
   return typeof headerCwd === 'string' && headerCwd.length > 0 ? headerCwd : undefined
 }
 
+/**
+ * Main directory of a Workspace across DSH 0.3 and 0.4. DSH 0.4 removed
+ * Workspace.path: a workspace's directory now lives in its default environment.
+ */
+function workspaceDirectory(ctx, workspace) {
+  const environments = ctx?.workspaceRegistry?.environments
+  const environmentId = workspace?.defaultEnvironmentId
+  if (environmentId !== undefined && environmentId !== null
+    && typeof environments?.mainDirectory === 'function') {
+    try {
+      const directory = environments.mainDirectory(environmentId)
+      if (typeof directory === 'string' && directory.length > 0) return directory
+    } catch {
+      // Fall through to the DSH 0.3 field below.
+    }
+  }
+  return typeof workspace?.path === 'string' ? workspace.path : ''
+}
+
 /** Render a workspace list for one error message. */
-function describeWorkspaces(workspaces) {
+function describeWorkspaces(ctx, workspaces) {
   const shown = workspaces.slice(0, 20)
-  const lines = shown.map(w => '- "' + w.title + '" (' + w.id + ') — ' + w.path)
+  const lines = shown.map(w => {
+    const directory = workspaceDirectory(ctx, w)
+    const location = directory.length > 0 ? ' — ' + directory : ''
+    return '- "' + w.title + '" (' + w.id + ')' + location
+  })
   if (workspaces.length > shown.length) lines.push('- … and ' + (workspaces.length - shown.length) + ' more')
   return lines.join('\n')
 }
@@ -434,7 +457,7 @@ async function resolveCreateWorkspace(ctx, rawWorkspace, caller, workingCwd) {
   if (byTitle.length === 1) return byTitle[0]
   if (byTitle.length > 1) {
     throw new Error(
-      'Workspace "' + requested + '" is ambiguous. Use an id or its path:\n' + describeWorkspaces(byTitle),
+      'Workspace "' + requested + '" is ambiguous. Use an id or its path:\n' + describeWorkspaces(ctx, byTitle),
     )
   }
 
@@ -463,17 +486,20 @@ async function resolveCreateWorkspace(ctx, rawWorkspace, caller, workingCwd) {
     }
   }
 
-  const byBasename = workspaces.filter(w => basename(String(w.path)).toLowerCase() === lower)
+  const byBasename = workspaces.filter(w => {
+    const directory = workspaceDirectory(ctx, w)
+    return directory.length > 0 && basename(directory).toLowerCase() === lower
+  })
   if (byBasename.length === 1) return byBasename[0]
   if (byBasename.length > 1) {
     throw new Error(
-      'Workspace name "' + requested + '" is ambiguous. Use an id or a full path:\n' + describeWorkspaces(byBasename),
+      'Workspace name "' + requested + '" is ambiguous. Use an id or a full path:\n' + describeWorkspaces(ctx, byBasename),
     )
   }
 
   throw new Error(
     'Unknown workspace "' + requested + '". Pass an existing workspace id/title or an existing directory path. Known workspaces:\n'
-    + describeWorkspaces(workspaces),
+    + describeWorkspaces(ctx, workspaces),
   )
 }
 
@@ -704,7 +730,7 @@ async function createSession(ctx, args, exec, rememberParent) {
     title,
     workspaceId: String(workspace.id),
     workspaceTitle: workspace.title,
-    workspacePath: workspace.path,
+    workspacePath: workspaceDirectory(ctx, workspace),
     ...(agentPreset.length > 0 ? { agentPreset } : {}),
     titleApplied,
     requestReply,

@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-claude-code-style",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "description": "Claude Code-style session orchestration for DeepSeek Harness: agent-created, sidebar-visible sessions, a nested sidebar tree and clickable child-session cards.",
   "license": "MIT",
@@ -35,12 +35,14 @@
   ],
   "engines": {
     "node": ">=22.19",
-    "dsh": "^0.3.0-rc.4"
+    "dsh": "^0.3.0-rc.4 || ^0.4.0-rc.1"
   },
   "compatibility": {
     "dshReleases": {
       "0.3.0-rc.4": "compatible",
-      "0.3.0-rc.5": "compatible"
+      "0.3.0-rc.5": "compatible",
+      "0.4.0-rc.1": "compatible",
+      "0.4.0-rc.2": "compatible"
     }
   },
   "dsh": {

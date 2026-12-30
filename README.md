@@ -213,8 +213,9 @@ Session transcripts and messages remain on disk.
 
 ## Compatibility and verification
 
-- Built for DSH `0.3.0-rc.4` and `0.3.0-rc.5` (declared in `engines.dsh` as
-  `^0.3.0-rc.4`, which accepts both tested prereleases).
+- Built for DSH `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-rc.1`, and `0.4.0-rc.2`
+  (declared in `engines.dsh` as `^0.3.0-rc.4 || ^0.4.0-rc.1`, which accepts
+  all four tested prereleases).
 - Node.js `>=22.19`; no runtime package dependencies; package is ESM with a
   Host entry point and a small Web client bundle.
 - `npm test` runs the offline behavior tests with a fake Host context
@@ -272,16 +273,42 @@ Session transcripts and messages remain on disk.
   with both test children immediately after the parent at `indent: 18px`.
   Both test Sessions were then archived. No plugin code fix was required for
   rc.5; the compatibility record and client diagnostics were updated.
+- **DSH 0.4.0-rc.1 / rc.2 compatibility pass (2026-12-30).** DSH 0.4 removed
+  `Workspace.path`: a workspace's directory now lives in its default
+  environment. `session_create` now resolves the path through
+  `workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)`,
+  with the `workspace.path` fallback kept for DSH 0.3; basename matching and
+  error listings use the same helper. The remaining Host and client contracts
+  this plugin uses are unchanged in 0.4. The rc.1→rc.2 package diff changed
+  only unrelated chat fork-button and Windows sidebar/frame CSS details; the
+  official notes list a file-mode fix and a fork-button fix.
+- **Live check on isolated DSH 0.4.0-rc.2.** A fresh `DSH_HOME`, a temporary
+  workspace, and a scripted local mock Messages model exercised the real Web
+  UI and Host without the desktop profile. All six tools were called from a
+  test parent Session: `session_create` returned the environment-backed
+  workspace path and created `Compat 0.4.0-rc.2 self-test`
+  (`session-457f1ca1-0b0c-40f8-ae39-356377042c91`); its log shows `MOCK_CHILD_OK`,
+  `session_list` found it, and `session_send` queued a follow-up. `session_wait`
+  returned idle with both `MOCK_CHILD_OK` texts, `session_read` returned the
+  peer-attributed texts, and `session_archive` archived only that child. All
+  six tool results in the parent log had `isError: false`. Before archival the
+  page's own `ui-report.json` reported `nested: 1` at `indent: "18px"`,
+  `cards: 1`, `cardButtons: 1`, `visibility: "visible"`, and `treeFetch` HTTP
+  200; after all isolated test Sessions were archived it reported `nested: 0`
+  and `rows: []`. An isolated 0.4.0-rc.1 pass also booted the bundle and Web
+  client, posted the tree diagnostic, and completed a regular mock-model turn
+  before that runtime was updated to rc.2.
 - `npm test` covers the sidebar DOM ordering/indentation logic with a fake DOM
   and the Host hierarchy route with a fake web-server registration
-  (**23 tests passing**).
+  plus both legacy `workspace.path` and DSH 0.4 environment-backed workspace
+  shapes (**25 tests passing**).
 - The profile also contains the unrelated `dsh-session-relocate` plugin; it was
   not modified.
 
-No screenshot-level/pixel visual review was made: desktop UI automation
-permission was not granted. The live DOM report above, plus the active client
-slot occupant, is the UI verification used instead. Metadata paths, locale JSON
-and the SVG were inspected locally.
+The 0.4 pass used a headless Chromium screenshot plus the page's own DOM
+diagnostic; no desktop GUI automation or pixel-diff review was performed. The
+earlier live checks used the active client slot occupant and DOM report.
+Metadata paths, locale JSON and the SVG were inspected locally.
 
 The Web client writes its latest sidebar/card observation to
 `<DSH_HOME>/session-orchestrator/ui-report.json` through the authenticated
